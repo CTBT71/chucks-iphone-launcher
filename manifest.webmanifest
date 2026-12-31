@@ -1,0 +1,8 @@
+{
+  "name": "Chuck's iPhone Launcher",
+  "short_name": "Launcher",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#050505",
+  "theme_color": "#050505"
+}

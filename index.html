@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#050505">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Chuck's iPhone Launcher</title>
+<style>
+:root{color-scheme:dark;--bg:#050505;--tile:#171719;--muted:#a7a7ad;--line:#303034}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+main{max-width:760px;margin:auto;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 22px)}
+.top{display:flex;justify-content:space-between;align-items:center;margin:5px 2px 18px}.brand{font-size:18px;font-weight:750;letter-spacing:-.4px}.tools{display:flex;gap:8px}
+button{font:inherit;color:inherit;border:1px solid #444;background:#19191c;border-radius:18px;padding:9px 13px}
+.widgets{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}
+.widget{height:142px;border-radius:28px;padding:17px 18px;background:linear-gradient(145deg,#777e8b,#515660);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.widget.eco{background:linear-gradient(145deg,#245c58,#143b39)}
+.wtitle{font-size:14px;font-weight:700}.temp{font-size:44px;line-height:1}.sub{font-size:13px;opacity:.9}.eco .temp{font-size:40px}.eco .sub{font-size:14px}
+.search{width:100%;padding:13px 16px;border-radius:18px;background:#151518;border:1px solid #38383d;color:white;font-size:16px;margin:0 0 18px;outline:none}
+.sectionhead{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 14px}.sectionhead strong{font-size:14px}.sectionhead span{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 8px}
+.app{min-width:0;text-align:center;position:relative;cursor:pointer;user-select:none}
+.icon{width:min(100%,62px);aspect-ratio:1;margin:0 auto 6px;border-radius:18px;background:linear-gradient(145deg,#252529,#101012);border:1px solid #303035;display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:750;box-shadow:0 4px 12px #0008;overflow:hidden}
+.icon img{width:100%;height:100%;object-fit:cover}.appname{font-size:10.5px;line-height:1.15;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{position:absolute;top:-5px;right:calc(50% - 37px);background:#ff3047;color:white;border-radius:20px;min-width:20px;height:20px;padding:0 5px;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;border:1px solid #ff3047}
+.dock{margin:27px 0 0;border:1px solid #444;border-radius:32px;padding:14px 10px;background:#111d;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.dock .icon{width:min(100%,68px);border-radius:19px}.dock .appname{display:none}
+.actions{display:flex;gap:8px;justify-content:center;margin:18px 0 0}.hint{text-align:center;color:#777;font-size:11px;margin-top:13px}
+.modal{display:none;position:fixed;inset:0;background:#000a;z-index:5;align-items:center;justify-content:center;padding:20px}.panel{width:min(100%,420px);background:#1b1b1e;border:1px solid #444;border-radius:24px;padding:20px;box-shadow:0 20px 70px #000}
+.panel h2{margin:0 0 14px;font-size:19px}.panel label{display:block;color:#bbb;font-size:12px;margin:12px 0 5px}.panel input,.panel select{width:100%;padding:12px;border-radius:12px;border:1px solid #4a4a50;background:#101012;color:#fff;font:inherit}.panel .buttons{display:flex;gap:8px;margin-top:18px}.panel .buttons button{flex:1}.primary{background:#fff;color:#111;border-color:#fff}
+.empty{grid-column:1/-1;color:#888;text-align:center;padding:35px 5px}
+@media(min-width:600px){main{padding-left:30px;padding-right:30px}.icon{width:72px;border-radius:21px}.appname{font-size:12px}.grid{gap:22px 12px}.widget{height:165px}}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><div class="brand">Chuck's Launcher</div><div class="tools"><button id="editBtn">Edit</button><button id="addBtn">＋ Add</button></div></div>
+ <div class="widgets">
+  <div class="widget"><div class="wtitle">Weather · Bolands</div><div class="temp">27°</div><div class="sub">☁ Cloudy · H:27° L:25°</div></div>
+  <div class="widget eco"><div class="wtitle">ecobee</div><div class="temp">19°</div><div class="sub">My Home · Hold set</div></div>
+ </div>
+ <input id="search" class="search" type="search" placeholder="⌕  Search apps" autocomplete="off">
+ <div class="sectionhead"><strong>All apps</strong><span id="count"></span></div>
+ <div id="grid" class="grid"></div>
+ <div class="sectionhead" style="margin-top:25px"><strong>Dock</strong><span>Favorites</span></div>
+ <div id="dock" class="dock"></div>
+ <div class="actions"><button id="resetBtn">Restore original apps</button></div>
+ <div class="hint">Tap an app to open it. Use Edit to rearrange or remove apps.</div>
+</main>
+<div class="modal" id="modal"><div class="panel">
+ <h2 id="modalTitle">Add an app</h2>
+ <label for="appName">App name</label><input id="appName" placeholder="For example, Maps">
+ <label for="appUrl">App link or website</label><input id="appUrl" placeholder="https://… or an app URL scheme">
+ <label for="appIcon">Icon text or emoji</label><input id="appIcon" placeholder="📍">
+ <label for="appGroup">Place</label><select id="appGroup"><option value="main">Main grid</option><option value="dock">Dock</option></select>
+ <div class="buttons"><button id="cancelBtn">Cancel</button><button class="primary" id="saveBtn">Save app</button></div>
+</div></div>
+<script>
+const original = [
+ {name:"App Store",icon:"A",color:"#168ee8",url:"https://apps.apple.com/"},
+ {name:"Settings",icon:"⚙",color:"#9da0a5",url:"App-prefs:"},
+ {name:"Tesla",icon:"T",color:"#e82127",url:"https://www.tesla.com/app"},
+ {name:"BMO Invest",icon:"↗",color:"#168ee8",url:"https://www.bmo.com/main/personal/investments/"},
+ {name:"Toyota",icon:"◎",color:"#e82127",url:"https://www.toyota.ca/"},
+ {name:"Bambu Handy",icon:"▥",color:"#1eaa55",url:"https://bambulab.com/"},
+ {name:"Canada Post",icon:"➤",color:"#e31837",url:"https://www.canadapost-postescanada.ca/"},
+ {name:"Photos",icon:"🌈",color:"#e8e8e8",url:"photos-redirect://"},
+ {name:"Tim Hortons",icon:"T",color:"#e82135",url:"https://www.timhortons.ca/"},
+ {name:"Reminders",icon:"☷",color:"#168ee8",url:"x-apple-reminderkit://"},
+ {name:"Find My",icon:"◎",color:"#25bd68",url:"findmy://"},
+ {name:"Mail",icon:"✉",color:"#168ee8",url:"message://"},
+ {name:"Amazon",icon:"a",color:"#f28c20",url:"https://www.amazon.ca/"},
+ {name:"Perplexity",icon:"✳",color:"#f2f2f2",url:"https://www.perplexity.ai/"},
+ {name:"Instagram",icon:"◎",color:"#d94b9b",url:"https://www.instagram.com/"},
+ {name:"Travel",icon:"✈",color:"#49a68a",url:"",folder:true},
+ {name:"ecobee",icon:"e",color:"#56b9a6",url:"https://www.ecobee.com/"},
+ {name:"Messages",icon:"●",color:"#25c85a",url:"sms:",group:"dock",badge:"1"},
+ {name:"Ring",icon:"ring",color:"#ddd",url:"https://ring.com/"},
+ {name:"Safari",icon:"🧭",color:"#168ee8",url:"https://www.apple.com/safari/"},
+ {name:"YouTube",icon:"▶",color:"#f01836",url:"https://www.youtube.com/",group:"dock",badge:"1"}
+];
+let apps = JSON.parse(localStorage.getItem("chuckLauncherApps") || "null") || original;
+let editing = false, editIndex = null;
+const grid=document.getElementById("grid"), dock=document.getElementById("dock"), search=document.getElementById("search");
+function save(){localStorage.setItem("chuckLauncherApps",JSON.stringify(apps));render()}
+function render(){
+ const q=search.value.toLowerCase();
+ grid.innerHTML="";dock.innerHTML="";
+ const main=apps.filter(a=>a.group!=="dock" && a.name.toLowerCase().includes(q));
+ const bottom=apps.filter(a=>a.group==="dock" && a.name.toLowerCase().includes(q));
+ document.getElementById("count").textContent=main.length+" apps";
+ function tile(a){
+  const wrap=document.createElement("div");wrap.className="app";
+  const icon=document.createElement("div");icon.className="icon";icon.textContent=a.icon||"•";icon.style.color=a.color||"#fff";
+  if(a.badge){const b=document.createElement("div");b.className="badge";b.textContent=a.badge;wrap.appendChild(b)}
+  const name=document.createElement("div");name.className="appname";name.textContent=a.name;
+  wrap.append(icon,name);
+  wrap.addEventListener("click",()=>{
+   if(editing){editIndex=apps.indexOf(a);openModal(a);return}
+   if(a.folder){alert("Travel folder is ready. Add the travel apps you want using ＋ Add.");return}
+   if(a.url) window.location.href=a.url; else alert("Add a launch link for "+a.name+" in Edit mode.");
+  });
+  if(editing){wrap.style.opacity=".78";name.textContent+=" · edit"}
+  return wrap;
+ }
+ main.forEach(a=>grid.appendChild(tile(a)));bottom.forEach(a=>dock.appendChild(tile(a)));
+ if(!main.length)grid.innerHTML='<div class="empty">No apps found.</div>';
+}
+function openModal(a=null){
+ document.getElementById("modalTitle").textContent=a?"Edit app":"Add an app";
+ document.getElementById("appName").value=a?.name||"";
+ document.getElementById("appUrl").value=a?.url||"";
+ document.getElementById("appIcon").value=a?.icon||"";
+ document.getElementById("appGroup").value=a?.group||"main";
+ document.getElementById("modal").style.display="flex";
+}
+document.getElementById("addBtn").onclick=()=>{editIndex=null;openModal()};
+document.getElementById("editBtn").onclick=()=>{editing=!editing;document.getElementById("editBtn").textContent=editing?"Done":"Edit";render()};
+document.getElementById("cancelBtn").onclick=()=>document.getElementById("modal").style.display="none";
+document.getElementById("saveBtn").onclick=()=>{
+ const name=document.getElementById("appName").value.trim(),url=document.getElementById("appUrl").value.trim();
+ if(!name){alert("Please enter an app name.");return}
+ const item={name,url,icon:document.getElementById("appIcon").value.trim()||"•",group:document.getElementById("appGroup").value,color:"#fff"};
+ if(editIndex===null)apps.push(item);else apps[editIndex]={...apps[editIndex],...item};
+ document.getElementById("modal").style.display="none";save();
+};
+document.getElementById("resetBtn").onclick=()=>{if(confirm("Restore the original starter app list? This replaces your edits.")){apps=original.map(a=>({...a}));save()}};
+search.oninput=render;
+render();
+</script>
+</body></html>
